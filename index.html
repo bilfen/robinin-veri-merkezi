@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robi’nin Veri Merkezi Açılıyor!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+        }
+        /* 16:9 Akıllı Tahta Sahnesi */
+        #game-stage {
+            aspect-ratio: 16 / 9;
+            width: min(100vw, 177.78vh);
+            height: min(100vh, 56.25vw);
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        /* Seçili Kart Efekti (Dokun-ve-Yerleştir için) */
+        .selected-card {
+            outline: 5px solid #f59e0b;
+            transform: scale(1.05);
+            box-shadow: 0 20px 25px -5px rgba(245, 158, 11, 0.45);
+        }
+        /* Nazik Sarsılma Animasyonu */
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-6px); }
+        }
+        .shake {
+            animation: gentleShake 0.4s ease-in-out;
+        }
+        /* Zıplayarak Görünme Animasyonu */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* Fan Dönüş Animasyonu */
+        @keyframes spinFan {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .fan-spinning {
+            animation: spinFan 1.2s linear infinite;
+            transform-origin: center;
+        }
+        /* Hava ve Veri Akış Animasyonu */
+        @keyframes flowDash {
+            to {
+                stroke-dashoffset: -36;
+            }
+        }
+        .flow-moving {
+            stroke-dasharray: 12 6;
+            animation: flowDash 0.85s linear infinite;
+        }
+        /* Fotoğraf Paketi İlerleme Animasyonu */
+        @keyframes packetMove {
+            0% { transform: translateX(0); opacity: 0.3; }
+            20% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { transform: translateX(135px); opacity: 0.9; }
+        }
+        .packet-travel {
+            animation: packetMove 2.2s ease-in-out infinite;
+        }
+        /* Yumuşak Nabız Vurgusu */
+        @keyframes softPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .soft-pulse {
+            animation: softPulse 1.8s infinite ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-stage" class="p-4 sm:p-6 md:p-7 text-slate-800">
+
+    <!-- ÜST ÇUBUK: Başlık, İlerleme (1/4) ve Tam Ekran -->
+    <header class="flex items-center justify-between bg-white/95 backdrop-blur-sm px-6 py-3 rounded-2xl shadow-sm border-2 border-blue-200 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center font-black text-xl shadow">
+                🏢
+            </div>
+            <h1 class="text-xl md:text-2xl font-black text-blue-950 tracking-tight">Robi’nin Veri Merkezi Açılıyor!</h1>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <!-- İlerleme Göstergesi (1/4 biçiminde) -->
+            <div id="progress-badge" class="hidden bg-blue-100 text-blue-950 border-2 border-blue-400 px-5 py-1.5 rounded-full font-black text-lg md:text-xl shadow-inner">
+                <span id="task-number">1</span>/4
+            </div>
+
+            <!-- Tam Ekran Butonu -->
+            <button onclick="toggleFullScreen()" title="Tam Ekran Yap" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border-2 border-blue-200 p-2.5 rounded-xl transition flex items-center gap-2 font-bold text-sm md:text-base cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+                </svg>
+                <span class="hidden sm:inline">Tam Ekran</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA OYUN ALANI -->
+    <main id="main-content" class="flex-1 flex flex-col items-center justify-center my-3 relative z-10 overflow-hidden">
+        <!-- Ekranlar dinamik olarak yüklenecek -->
+    </main>
+
+    <!-- ALT ÇUBUK: Mavi-Beyaz Robot Robi ve Konuşma Balonu -->
+    <footer id="robi-bar" class="bg-white rounded-3xl p-4 md:px-6 md:py-4 shadow-lg border-4 border-blue-500 flex items-center gap-4 md:gap-6 z-20 transition-all">
+        <!-- Mavi-Beyaz Robi Avatar -->
+        <div class="w-16 h-16 md:w-20 md:h-20 shrink-0 bg-blue-50 rounded-2xl border-2 border-blue-400 flex items-center justify-center relative overflow-hidden">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+                <!-- Anten -->
+                <line x1="50" y1="20" x2="50" y2="6" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="50" cy="6" r="5" fill="#38bdf8"/>
+                <!-- Kulaklar -->
+                <rect x="10" y="38" width="10" height="24" rx="4" fill="#3b82f6"/>
+                <rect x="80" y="38" width="10" height="24" rx="4" fill="#3b82f6"/>
+                <!-- Kafa -->
+                <rect x="18" y="20" width="64" height="62" rx="16" fill="#2563eb"/>
+                <!-- Beyaz Yüz Ekranı -->
+                <rect x="25" y="28" width="50" height="42" rx="10" fill="#ffffff"/>
+                <!-- Gözler -->
+                <circle cx="39" cy="45" r="6" fill="#1e3a8a"/>
+                <circle cx="41" cy="43" r="2" fill="#ffffff"/>
+                <circle cx="61" cy="45" r="6" fill="#1e3a8a"/>
+                <circle cx="63" cy="43" r="2" fill="#ffffff"/>
+                <!-- Ağız -->
+                <path id="robi-mouth" d="M 40 57 Q 50 64 60 57" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <!-- Konuşma Metni -->
+        <div class="flex-1">
+            <div class="text-xs md:text-sm font-black uppercase tracking-wider text-blue-600 mb-0.5">ROBİ:</div>
+            <p id="robi-text" class="text-lg sm:text-xl md:text-2xl font-extrabold text-slate-900 leading-snug">
+                Üç okul daha doğa albümümüze katıldı. Yeni veri merkezini birlikte açalım!
+            </p>
+        </div>
+
+        <!-- İleri / Aksiyon Butonu -->
+        <div id="next-action-container" class="shrink-0 hidden">
+            <button id="next-btn" onclick="nextStep()" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-black text-lg md:text-xl px-7 py-4 rounded-2xl shadow-lg border-b-4 border-blue-800 transition flex items-center gap-2 cursor-pointer">
+                <span>Devam Et</span>
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </button>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    // ==========================================
+    // OYUN DURUM DEĞİŞKENLERİ
+    // ==========================================
+    let currentScreen = 0; // 0: Açılış, 1: Görev 1, 2: Görev 2, 3: Görev 3, 4: Görev 4, 5: Final
+    let selectedPiece = null; // Dokun-ve-yerleştir için seçili kart
+
+    // Görev 1 Durumu
+    let task1SelectedB = false;
+
+    // Görev 2 Durumu
+    let task2Systems = {
+        power: false,
+        network: false,
+        cooling: false
+    };
+
+    // Görev 3 Durumu
+    let task3Step = 1; // 1: Sistem seç (Ağ), 2: Kopuk kabloya bağlantı parçasını yerleştir, 3: Tamamlandı
+
+    // Görev 4 Durumu
+    let task4Step = 1; // 1: "Hava yolunu kontrol et" seç, 2: Kutuyu Boş Alan'a taşı, 3: Sıcaklık göstergesine dokun / tamamla
+
+    // ==========================================
+    // PAYLAŞILAN SVG GÖRSELLERİ
+    // ==========================================
+    function getButterflyPhotoSVG() {
+        return `
+        <div class="relative w-full h-full bg-gradient-to-b from-sky-200 via-emerald-100 to-emerald-300 rounded-2xl overflow-hidden border-2 border-blue-200 shadow-inner flex items-center justify-center">
+            <svg viewBox="0 0 300 200" class="w-full h-full">
+                <circle cx="45" cy="38" r="20" fill="#fde047" opacity="0.85"/>
+                <path d="M0 165 Q 80 130 160 175 T 300 155 L 300 200 L 0 200 Z" fill="#4ade80"/>
+                <circle cx="105" cy="140" r="16" fill="#f472b6"/>
+                <circle cx="105" cy="140" r="7" fill="#facc15"/>
+                <!-- Kelebek -->
+                <g transform="translate(155, 95) rotate(-10)">
+                    <path d="M -5 -5 C -55 -60, -90 -18, -62 14 C -42 28, -15 14, -5 5 Z" fill="#f97316" stroke="#1e293b" stroke-width="4"/>
+                    <path d="M -5 5 C -52 14, -62 60, -24 50 C -10 46, -5 22, -5 10 Z" fill="#fb923c" stroke="#1e293b" stroke-width="4"/>
+                    <path d="M 5 -5 C 55 -60, 90 -18, 62 14 C 42 28, 15 14, 5 5 Z" fill="#f97316" stroke="#1e293b" stroke-width="4"/>
+                    <path d="M 5 5 C 52 14, 62 60, 24 50 C 10 46, 5 22, 5 10 Z" fill="#fb923c" stroke="#1e293b" stroke-width="4"/>
+                    <circle cx="-46" cy="-20" r="7" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="46" cy="-20" r="7" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                    <rect x="-5" y="-22" width="10" height="58" rx="5" fill="#1e293b"/>
+                    <path d="M -3 -22 Q -14 -40 -20 -38" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M 3 -22 Q 14 -40 20 -38" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                </g>
+            </svg>
+        </div>
+        `;
+    }
+
+    function getFanSVG(spinning = true, sizeClass = "w-20 h-20") {
+        return `
+        <svg viewBox="0 0 100 100" class="${sizeClass}">
+            <rect x="6" y="6" width="88" height="88" rx="18" fill="#1e3a8a" stroke="#60a5fa" stroke-width="4"/>
+            <circle cx="50" cy="50" r="36" fill="#eff6ff"/>
+            <g class="${spinning ? 'fan-spinning' : ''}">
+                <ellipse cx="50" cy="31" rx="8" ry="15" fill="#2563eb"/>
+                <ellipse cx="69" cy="50" rx="15" ry="8" fill="#3b82f6"/>
+                <ellipse cx="50" cy="69" rx="8" ry="15" fill="#2563eb"/>
+                <ellipse cx="31" cy="50" rx="15" ry="8" fill="#3b82f6"/>
+            </g>
+            <circle cx="50" cy="50" r="9" fill="#1e3a8a" stroke="#ffffff" stroke-width="2.5"/>
+        </svg>
+        `;
+    }
+
+    // ==========================================
+    // ARAYÜZ YARDIMCILARI
+    // ==========================================
+    function setRobiMessage(text, happy = false) {
+        document.getElementById('robi-text').textContent = text;
+        const mouth = document.getElementById('robi-mouth');
+        if (happy) {
+            mouth.setAttribute('d', 'M 37 54 Q 50 68 63 54');
+        } else {
+            mouth.setAttribute('d', 'M 40 57 Q 50 64 60 57');
+        }
+    }
+
+    function showNextButton(label = "Devam Et") {
+        const container = document.getElementById('next-action-container');
+        const btn = document.getElementById('next-btn');
+        btn.querySelector('span').textContent = label;
+        container.classList.remove('hidden');
+        container.classList.add('pop-in');
+    }
+
+    function hideNextButton() {
+        document.getElementById('next-action-container').classList.add('hidden');
+    }
+
+    function updateProgress(taskNumber) {
+        const badge = document.getElementById('progress-badge');
+        const span = document.getElementById('task-number');
+        if (taskNumber >= 1 && taskNumber <= 4) {
+            badge.classList.remove('hidden');
+            span.textContent = taskNumber;
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    }
+
+    function nextStep() {
+        currentScreen++;
+        renderScreen();
+    }
+
+    function restartGame() {
+        currentScreen = 0;
+        selectedPiece = null;
+        task1SelectedB = false;
+        task2Systems = { power: false, network: false, cooling: false };
+        task3Step = 1;
+        task4Step = 1;
+        renderScreen();
+    }
+
+    function allowDrop(e) {
+        e.preventDefault();
+    }
+
+    function handleDragStart(e, pieceId) {
+        selectedPiece = pieceId;
+        if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', pieceId);
+        }
+    }
+
+    function selectPiece(pieceId, el) {
+        document.querySelectorAll('.selected-card').forEach(node => node.classList.remove('selected-card'));
+        selectedPiece = pieceId;
+        if (el) el.classList.add('selected-card');
+    }
+
+    // ==========================================
+    // EKRAN YÖNETİCİSİ
+    // ==========================================
+    function renderScreen() {
+        const main = document.getElementById('main-content');
+        hideNextButton();
+        selectedPiece = null;
+
+        if (currentScreen === 0) {
+            updateProgress(0);
+            renderOpeningScreen(main);
+        } else if (currentScreen === 1) {
+            updateProgress(1);
+            renderTask1(main);
+        } else if (currentScreen === 2) {
+            updateProgress(2);
+            renderTask2(main);
+        } else if (currentScreen === 3) {
+            updateProgress(3);
+            renderTask3(main);
+        } else if (currentScreen === 4) {
+            updateProgress(4);
+            renderTask4(main);
+        } else if (currentScreen === 5) {
+            updateProgress(0);
+            renderFinalScreen(main);
+        }
+    }
+
+    // ==========================================
+    // EKRAN 0: AÇILIŞ
+    // ==========================================
+    function renderOpeningScreen(main) {
+        setRobiMessage("Üç okul daha doğa albümümüze katıldı. Yeni veri merkezini birlikte açalım!");
+
+        main.innerHTML = `
+            <div class="w-full max-w-6xl flex flex-col md:flex-row items-center justify-center gap-8 px-4 pop-in">
+                
+                <!-- Sol: Robi'nin Kelebek Fotoğrafı -->
+                <div class="bg-white p-4 rounded-3xl shadow-xl border-4 border-blue-400 w-72 sm:w-80">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="bg-blue-100 text-blue-950 font-black px-3 py-1 rounded-lg text-xs">DOĞA ALBÜMÜ</span>
+                        <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-lg text-xs">+3 Yeni Okul!</span>
+                    </div>
+                    <div class="h-44 w-full mb-2">
+                        ${getButterflyPhotoSVG()}
+                    </div>
+                    <div class="text-center font-black text-blue-950 text-lg">
+                        🦋 Robi’nin Kelebeği
+                    </div>
+                </div>
+
+                <!-- Orta: Henüz Açılmamış Veri Merkezi -->
+                <div class="bg-white p-5 rounded-3xl shadow-xl border-4 border-dashed border-blue-400 w-72 sm:w-80 flex flex-col items-center text-center">
+                    <div class="bg-amber-100 text-amber-900 font-black px-4 py-1 rounded-full text-sm mb-3">
+                        🚧 Henüz Açılmadı
+                    </div>
+                    <!-- Veri Merkezi Bina & Raflar SVG -->
+                    <svg viewBox="0 0 200 130" class="w-48 h-32 mb-2">
+                        <rect x="20" y="25" width="160" height="95" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+                        <polygon points="12,30 100,5 188,30" fill="#1e3a8a"/>
+                        <!-- Kapalı Raflar -->
+                        <rect x="42" y="45" width="48" height="60" rx="6" fill="#94a3b8"/>
+                        <rect x="110" y="45" width="48" height="60" rx="6" fill="#94a3b8"/>
+                        <circle cx="66" cy="75" r="10" fill="#cbd5e1"/>
+                        <circle cx="134" cy="75" r="10" fill="#cbd5e1"/>
+                    </svg>
+                    <div class="font-black text-slate-700 text-lg">Yeni Veri Merkezi</div>
+                    <div class="text-sm font-bold text-slate-500">Kurulum Bekliyor</div>
+                </div>
+
+                <!-- Sağ: Başla Düğmesi -->
+                <div class="flex flex-col items-center text-center max-w-xs">
+                    <button onclick="nextStep()" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-black text-3xl px-12 py-6 rounded-3xl shadow-xl border-b-8 border-blue-800 transition cursor-pointer flex items-center gap-3">
+                        <span>Başla</span>
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                        </svg>
+                    </button>
+                </div>
+
+            </div>
+        `;
+    }
+
+    // ==========================================
+    // GÖREV 1: MERKEZİN YERİNİ SEÇ
+    // ==========================================
+    function renderTask1(main) {
+        task1SelectedB = false;
+        setRobiMessage("Okullar bugün fotoğraf göndermeye başlayacak. Hangi yeri seçelim? Burada ayrıca neyi planlamalıyız?");
+
+        main.innerHTML = `
+            <div class="w-full max-w-5xl flex flex-col items-center justify-center gap-5 px-4 h-full">
+                <!-- Görev Başlığı -->
+                <div class="bg-white/95 px-6 py-2.5 rounded-2xl border-2 border-blue-200 font-extrabold text-blue-950 text-lg md:text-xl text-center shadow-sm">
+                    Görev 1: Veri merkezi için uygun yeri seç. (İki yerde de elektrik var.)
+                </div>
+
+                <!-- A ve B Yer Kartları -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl my-auto">
+                    
+                    <!-- A YERİ -->
+                    <button id="place-card-A" onclick="selectTask1Place('A')" class="bg-white hover:bg-blue-50 border-4 border-blue-300 rounded-3xl p-6 shadow-xl flex flex-col items-start text-left transition cursor-pointer">
+                        <div class="flex items-center justify-between w-full mb-4">
+                            <span class="bg-blue-600 text-white font-black text-2xl px-5 py-1.5 rounded-2xl">A Yeri</span>
+                            <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-full text-sm">⚡ Elektrik Var</span>
+                        </div>
+                        
+                        <div class="space-y-3 w-full text-lg md:text-xl font-extrabold">
+                            <div class="flex items-center gap-3 bg-sky-50 p-3.5 rounded-2xl border-2 border-sky-200 text-sky-950">
+                                <span class="text-2xl">❄️</span>
+                                <span>Hava daha serin.</span>
+                            </div>
+                            <div class="flex items-center gap-3 bg-amber-50 p-3.5 rounded-2xl border-2 border-amber-300 text-amber-950">
+                                <span class="text-2xl">🌐</span>
+                                <span>İnternet hattı henüz hazır değil.</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <!-- B YERİ -->
+                    <button id="place-card-B" onclick="selectTask1Place('B')" class="bg-white hover:bg-blue-50 border-4 border-blue-300 rounded-3xl p-6 shadow-xl flex flex-col items-start text-left transition cursor-pointer">
+                        <div class="flex items-center justify-between w-full mb-4">
+                            <span id="place-badge-B" class="bg-blue-600 text-white font-black text-2xl px-5 py-1.5 rounded-2xl transition-colors">B Yeri</span>
+                            <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-full text-sm">⚡ Elektrik Var</span>
+                        </div>
+                        
+                        <div class="space-y-3 w-full text-lg md:text-xl font-extrabold">
+                            <div class="flex items-center gap-3 bg-amber-50 p-3.5 rounded-2xl border-2 border-amber-200 text-amber-950">
+                                <span class="text-2xl">☀️</span>
+                                <span>Hava daha sıcak.</span>
+                            </div>
+                            <div class="flex items-center gap-3 bg-emerald-50 p-3.5 rounded-2xl border-2 border-emerald-300 text-emerald-950">
+                                <span class="text-2xl">🌐</span>
+                                <span>İnternet hattı hazır.</span>
+                            </div>
+                        </div>
+                    </button>
+
+                </div>
+            </div>
+        `;
+    }
+
+    function selectTask1Place(place) {
+        if (task1SelectedB) return;
+
+        if (place === 'B') {
+            task1SelectedB = true;
+            const cardB = document.getElementById('place-card-B');
+            const badgeB = document.getElementById('place-badge-B');
+
+            cardB.className = "bg-emerald-50 border-4 border-emerald-500 rounded-3xl p-6 shadow-2xl flex flex-col items-start text-left transition pop-in";
+            badgeB.className = "bg-emerald-600 text-white font-black text-2xl px-5 py-1.5 rounded-2xl";
+            badgeB.textContent = "✅ B Yeri Seçildi";
+
+            setRobiMessage("Bağlantı hazır. Bilgisayarları serin tutacak bir düzen kuralım.", true);
+            showNextButton("Devam Et");
+        } else {
+            const cardA = document.getElementById('place-card-A');
+            cardA.classList.add('shake', 'border-amber-400');
+            setTimeout(() => cardA.classList.remove('shake', 'border-amber-400'), 400);
+
+            setRobiMessage("Serin hava işimize yarar. Okullar bugün fotoğraf gönderecekse internet hattının hazır olması da gerekir.");
+        }
+    }
+
+    // ==========================================
+    // GÖREV 2: ÜÇ SİSTEMİ KUR
+    // ==========================================
+    function renderTask2(main) {
+        task2Systems = { power: false, network: false, cooling: false };
+        setRobiMessage("Veri merkezinin çalışması için üç sistemi doğru yerlerine yerleştirelim!");
+
+        main.innerHTML = `
+            <div class="w-full max-w-6xl flex flex-col items-center justify-center gap-3 px-4 h-full">
+                <!-- Yönerge -->
+                <div class="bg-white/95 px-6 py-2 rounded-2xl border-2 border-blue-200 font-extrabold text-blue-950 text-base md:text-lg text-center shadow-sm">
+                    Görev 2: <span class="text-amber-600">Elektrik</span>, <span class="text-blue-600">İnternet</span> ve <span class="text-sky-600">Soğutma</span> kartlarını uygun girişlere yerleştir.
+                </div>
+
+                <!-- VERİ MERKEZİ İÇ ŞEMASI (3 Boş Hedef) -->
+                <div class="w-full bg-white rounded-3xl p-4 shadow-xl border-4 border-blue-400 grid grid-cols-1 md:grid-cols-12 gap-4 items-center my-auto">
+                    
+                    <!-- HEDEF 1: GÜÇ GİRİŞİ (Sol) -->
+                    <div id="target-power"
+                         ondragover="allowDrop(event)"
+                         ondrop="handleTask2Drop(event, 'power')"
+                         onclick="handleTask2TargetClick('power')"
+                         class="md:col-span-3 h-48 rounded-2xl border-4 border-dashed border-amber-400 bg-amber-50/50 hover:bg-amber-50 p-3 flex flex-col items-center justify-between cursor-pointer transition">
+                        <div class="font-black text-amber-950 text-lg">⚡ Güç Girişi</div>
+                        <div id="slot-power" class="w-full flex-1 my-2 rounded-xl bg-white border-2 border-amber-200 flex items-center justify-center text-center p-2">
+                            <span class="text-amber-600 font-bold text-sm">Kartı buraya yerleştir</span>
+                        </div>
+                        <div class="text-xs font-extrabold text-amber-800">Bilgisayarlara enerji verir</div>
+                    </div>
+
+                    <!-- ORTA: BİLGİSAYAR RAFLARI & CANLI DURUM -->
+                    <div class="md:col-span-6 bg-slate-100 rounded-2xl p-3 border-2 border-slate-300 flex flex-col items-center justify-between h-48 relative overflow-hidden">
+                        <div class="text-xs font-black text-slate-600 tracking-wider uppercase">VERİ MERKEZİ İÇİ</div>
+                        
+                        <div class="flex items-center justify-around w-full my-auto gap-3">
+                            <!-- Okuldan Gelen Fotoğraf İlerleme Yolu (İnternet bağlanınca hareketlenir) -->
+                            <div class="flex flex-col items-center w-28">
+                                <div class="text-xs font-black text-blue-900 mb-1">🏫 Okul</div>
+                                <div class="w-full h-8 bg-blue-100 rounded-full border border-blue-300 relative flex items-center px-1 overflow-hidden">
+                                    <div id="task2-photo-packet" class="hidden bg-blue-600 text-white text-xs font-black px-2 py-0.5 rounded-full packet-travel">
+                                        🦋 Foto
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bilgisayar Rafları (Elektrik bağlanınca ışıkları yanar) -->
+                            <div class="bg-slate-800 p-3 rounded-2xl border-4 border-slate-600 w-36 space-y-2 shadow-md">
+                                <div class="h-5 bg-slate-900 rounded flex items-center px-2 gap-1.5">
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="w-12 h-1 bg-slate-600 rounded ml-auto"></span>
+                                </div>
+                                <div class="h-5 bg-slate-900 rounded flex items-center px-2 gap-1.5">
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="w-12 h-1 bg-slate-600 rounded ml-auto"></span>
+                                </div>
+                                <div class="h-5 bg-slate-900 rounded flex items-center px-2 gap-1.5">
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="rack-led w-2.5 h-2.5 rounded-full bg-slate-600 transition-colors"></span>
+                                    <span class="w-12 h-1 bg-slate-600 rounded ml-auto"></span>
+                                </div>
+                            </div>
+
+                            <!-- Fan ve Hava Koridoru (Soğutma bağlanınca döner ve mavi oklar akar) -->
+                            <div class="flex flex-col items-center">
+                                <div id="task2-fan-box">
+                                    ${getFanSVG(false, "w-14 h-14")}
+                                </div>
+                                <svg id="task2-air-arrows" viewBox="0 0 90 24" class="w-20 h-6 mt-1 hidden">
+                                    <line x1="5" y1="12" x2="75" y2="12" stroke="#0284c7" stroke-width="5" class="flow-moving"/>
+                                    <polygon points="85,12 72,6 72,18" fill="#0284c7"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Sağ Alt: Ağ Girişi -->
+                        <div id="target-network"
+                             ondragover="allowDrop(event)"
+                             ondrop="handleTask2Drop(event, 'network')"
+                             onclick="handleTask2TargetClick('network')"
+                             class="w-full py-1.5 px-3 rounded-xl border-3 border-dashed border-blue-400 bg-blue-50/90 hover:bg-blue-100 flex items-center justify-between cursor-pointer transition">
+                            <span class="font-black text-blue-950 text-sm">🌐 Ağ Girişi</span>
+                            <span id="slot-network" class="text-xs font-bold text-blue-600 bg-white px-3 py-0.5 rounded-lg border border-blue-200">
+                                Kartı buraya yerleştir
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- HEDEF 3: RAFLARIN YANI (SOĞUTMA) (Sağ) -->
+                    <div id="target-cooling"
+                         ondragover="allowDrop(event)"
+                         ondrop="handleTask2Drop(event, 'cooling')"
+                         onclick="handleTask2TargetClick('cooling')"
+                         class="md:col-span-3 h-48 rounded-2xl border-4 border-dashed border-sky-400 bg-sky-50/50 hover:bg-sky-50 p-3 flex flex-col items-center justify-between cursor-pointer transition">
+                        <div class="font-black text-sky-950 text-lg">❄️ Rafların Yanı</div>
+                        <div id="slot-cooling" class="w-full flex-1 my-2 rounded-xl bg-white border-2 border-sky-200 flex items-center justify-center text-center p-2">
+                            <span class="text-sky-600 font-bold text-sm">Kartı buraya yerleştir</span>
+                        </div>
+                        <div class="text-xs font-extrabold text-sky-800">Hava akışı sağlar</div>
+                    </div>
+
+                </div>
+
+                <!-- TAŞINABİLİR ÜÇ SİSTEM KARTI -->
+                <div id="task2-cards-tray" class="grid grid-cols-3 gap-4 w-full max-w-3xl">
+                    
+                    <div id="card-power"
+                         draggable="true"
+                         ondragstart="handleDragStart(event, 'power')"
+                         onclick="selectPiece('power', this)"
+                         class="bg-amber-400 hover:bg-amber-300 text-amber-950 border-b-4 border-amber-600 rounded-2xl py-3 px-4 shadow-md flex items-center justify-center gap-2.5 font-black text-xl cursor-grab active:cursor-grabbing transition">
+                        <span class="text-2xl">⚡</span>
+                        <span>Elektrik</span>
+                    </div>
+
+                    <div id="card-network"
+                         draggable="true"
+                         ondragstart="handleDragStart(event, 'network')"
+                         onclick="selectPiece('network', this)"
+                         class="bg-blue-600 hover:bg-blue-500 text-white border-b-4 border-blue-800 rounded-2xl py-3 px-4 shadow-md flex items-center justify-center gap-2.5 font-black text-xl cursor-grab active:cursor-grabbing transition">
+                        <span class="text-2xl">🌐</span>
+                        <span>İnternet</span>
+                    </div>
+
+                    <div id="card-cooling"
+                         draggable="true"
+                         ondragstart="handleDragStart(event, 'cooling')"
+                         onclick="selectPiece('cooling', this)"
+                         class="bg-sky-500 hover:bg-sky-400 text-white border-b-4 border-sky-700 rounded-2xl py-3 px-4 shadow-md flex items-center justify-center gap-2.5 font-black text-xl cursor-grab active:cursor-grabbing transition">
+                        <span class="text-2xl">❄️</span>
+                        <span>Soğutma</span>
+                    </div>
+
+                </div>
+            </div>
+        `;
+    }
+
+    function handleTask2Drop(e, targetId) {
+        e.preventDefault();
+        if (selectedPiece) {
+            processTask2Match(selectedPiece, targetId);
+        }
+    }
+
+    function handleTask2TargetClick(targetId) {
+        if (selectedPiece) {
+            processTask2Match(selectedPiece, targetId);
+        } else {
+            setRobiMessage("Önce aşağıdaki sistem kartlarından birini seçin, sonra ilgili yere dokunun.");
+        }
+    }
+
+    function processTask2Match(pieceId, targetId) {
+        document.querySelectorAll('.selected-card').forEach(node => node.classList.remove('selected-card'));
+        selectedPiece = null;
+
+        if (task2Systems[targetId]) return;
+
+        if (pieceId === targetId) {
+            task2Systems[targetId] = true;
+            const card = document.getElementById(`card-${pieceId}`);
+            if (card) card.classList.add('invisible', 'pointer-events-none');
+
+            if (targetId === 'power') {
+                const targetBox = document.getElementById('target-power');
+                const slot = document.getElementById('slot-power');
+                targetBox.className = "md:col-span-3 h-48 rounded-2xl border-4 border-solid border-emerald-500 bg-emerald-50 p-3 flex flex-col items-center justify-between pop-in";
+                slot.innerHTML = `<span class="font-black text-emerald-800 text-lg">⚡ Elektrik ✅</span>`;
+
+                // Bilgisayar raflarının ışıklarını yak
+                document.querySelectorAll('.rack-led').forEach(led => {
+                    led.classList.remove('bg-slate-600');
+                    led.classList.add('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+                });
+                setRobiMessage("Harika! Elektrik bağlandı ve bilgisayarların ışıkları yandı.", true);
+            } else if (targetId === 'network') {
+                const targetBox = document.getElementById('target-network');
+                const slot = document.getElementById('slot-network');
+                targetBox.className = "w-full py-1.5 px-3 rounded-xl border-3 border-solid border-emerald-500 bg-emerald-50 flex items-center justify-between pop-in";
+                slot.className = "text-xs font-black text-emerald-800 bg-emerald-200 px-3 py-0.5 rounded-lg";
+                slot.textContent = "🌐 İnternet ✅";
+
+                // Okuldan merkeze fotoğraf kartı ilerlesin
+                const packet = document.getElementById('task2-photo-packet');
+                if (packet) packet.classList.remove('hidden');
+                setRobiMessage("Süper! İnternet bağlandı, okuldan fotoğraflar merkeze akıyor.", true);
+            } else if (targetId === 'cooling') {
+                const targetBox = document.getElementById('target-cooling');
+                const slot = document.getElementById('slot-cooling');
+                targetBox.className = "md:col-span-3 h-48 rounded-2xl border-4 border-solid border-emerald-500 bg-emerald-50 p-3 flex flex-col items-center justify-between pop-in";
+                slot.innerHTML = `<span class="font-black text-emerald-800 text-lg">❄️ Soğutma ✅</span>`;
+
+                // Fan çalışsın ve koridordan mavi hava okları geçsin
+                const fanBox = document.getElementById('task2-fan-box');
+                const airArrows = document.getElementById('task2-air-arrows');
+                if (fanBox) fanBox.innerHTML = getFanSVG(true, "w-14 h-14");
+                if (airArrows) airArrows.classList.remove('hidden');
+                setRobiMessage("Çok güzel! Fan çalışmaya başladı ve hava akışı sağlandı.", true);
+            }
+
+            // Üçü de tamamlandı mı?
+            if (task2Systems.power && task2Systems.network && task2Systems.cooling) {
+                setRobiMessage("Üç sistem de hazır! Şimdi merkezi test edelim.", true);
+                showNextButton("Merkezi Test Et");
+            }
+        } else {
+            // Yanlış eşleştirme: Kart başlangıç yerine dönsün ve işlev ipucu verilsin
+            const wrongCard = document.getElementById(`card-${pieceId}`);
+            if (wrongCard) {
+                wrongCard.classList.add('shake');
+                setTimeout(() => wrongCard.classList.remove('shake'), 400);
+            }
+
+            if (pieceId === 'power') {
+                setRobiMessage("Elektrik kartı bilgisayarlara enerji verir. Onu Güç Girişi’ne yerleştirmeliyiz.");
+            } else if (pieceId === 'network') {
+                setRobiMessage("İnternet kartı okullardan fotoğraf gelmesini sağlar. Onu Ağ Girişi’ne takalım.");
+            } else if (pieceId === 'cooling') {
+                setRobiMessage("Soğutma kartı rafların ısınmasını önler. Onu Rafların Yanı’na koyalım.");
+            }
+        }
+    }
+
+    // ==========================================
+    // GÖREV 3: FOTOĞRAF NEDEN GELMEDİ?
+    // ==========================================
+    function renderTask3(main) {
+        task3Step = 1;
+        setRobiMessage("Bilgisayarlar çalışıyor ama yeni fotoğraf gelmiyor. Önce hangi sistemi kontrol edelim?");
+
+        main.innerHTML = `
+            <div class="w-full max-w-6xl flex flex-col items-center justify-center gap-4 px-4 h-full">
+                <!-- Görev Yönergesi -->
+                <div id="task3-banner" class="bg-white/95 px-6 py-2 rounded-2xl border-2 border-blue-200 font-extrabold text-blue-950 text-lg md:text-xl text-center shadow-sm">
+                    Görev 3: Durumu incele ve kontrol etmek istediğin sisteme dokun.
+                </div>
+
+                <!-- Üst: 3 Canlı Belirti Paneli -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
+                    
+                    <!-- Belirti 1: Bilgisayar Işıkları Yanıyor -->
+                    <div class="bg-white rounded-3xl p-4 shadow-md border-3 border-emerald-300 flex flex-col items-center text-center">
+                        <div class="text-sm font-black text-slate-600 mb-2">BİLGİSAYAR RAFLARI</div>
+                        <div class="bg-slate-800 p-2.5 rounded-xl w-36 space-y-1.5 mb-2">
+                            <div class="h-4 bg-slate-900 rounded flex items-center px-2 gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="w-2 h-2 rounded-full bg-emerald-400"></span></div>
+                            <div class="h-4 bg-slate-900 rounded flex items-center px-2 gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="w-2 h-2 rounded-full bg-emerald-400"></span></div>
+                        </div>
+                        <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-full text-sm">Işıklar Yanıyor</span>
+                    </div>
+
+                    <!-- Belirti 2: Fan Çalışıyor -->
+                    <div class="bg-white rounded-3xl p-4 shadow-md border-3 border-emerald-300 flex flex-col items-center text-center">
+                        <div class="text-sm font-black text-slate-600 mb-2">SOĞUTMA FANI</div>
+                        <div class="flex items-center gap-2 mb-2">
+                            ${getFanSVG(true, "w-14 h-14")}
+                            <svg viewBox="0 0 70 24" class="w-16 h-6">
+                                <line x1="4" y1="12" x2="55" y2="12" stroke="#0284c7" stroke-width="5" class="flow-moving"/>
+                                <polygon points="65,12 52,6 52,18" fill="#0284c7"/>
+                            </svg>
+                        </div>
+                        <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-full text-sm">Fan Çalışıyor</span>
+                    </div>
+
+                    <!-- Belirti 3: Fotoğraf Bağlantı Hattında Durmuş -->
+                    <div class="bg-white rounded-3xl p-4 shadow-md border-3 border-amber-400 flex flex-col items-center text-center">
+                        <div class="text-sm font-black text-slate-600 mb-2">BAĞLANTI HATTI</div>
+                        <div class="w-full h-14 flex items-center justify-between px-2 mb-2 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-xl">🏫</span>
+                            <div class="bg-amber-200 border-2 border-amber-500 text-amber-950 font-black text-xs px-2 py-1 rounded-lg">
+                                🦋 Foto Durdu!
+                            </div>
+                            <span class="text-xl">🏢</span>
+                        </div>
+                        <span id="task3-line-status" class="bg-amber-100 text-amber-900 font-black px-3 py-1 rounded-full text-sm">Hatta Bekliyor</span>
+                    </div>
+
+                </div>
+
+                <!-- Alt Etkileşim Alanı: Önce 3 Sistem Seçimi -> Sonra Kopuk Bağlantı Tamiri -->
+                <div id="task3-action-area" class="w-full max-w-4xl my-auto">
+                    <div class="grid grid-cols-3 gap-6">
+                        <button id="sys-btn-power" onclick="selectTask3System('power')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-300 rounded-3xl p-5 shadow-lg flex flex-col items-center gap-2 transition cursor-pointer">
+                            <span class="text-4xl">⚡</span>
+                            <span class="font-black text-2xl text-blue-950">Elektrik</span>
+                        </button>
+
+                        <button id="sys-btn-network" onclick="selectTask3System('network')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-500 rounded-3xl p-5 shadow-lg flex flex-col items-center gap-2 transition cursor-pointer">
+                            <span class="text-4xl">🌐</span>
+                            <span class="font-black text-2xl text-blue-950">Ağ</span>
+                        </button>
+
+                        <button id="sys-btn-cooling" onclick="selectTask3System('cooling')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-300 rounded-3xl p-5 shadow-lg flex flex-col items-center gap-2 transition cursor-pointer">
+                            <span class="text-4xl">❄️</span>
+                            <span class="font-black text-2xl text-blue-950">Soğutma</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function selectTask3System(sys) {
+        if (task3Step !== 1) return;
+
+        if (sys === 'network') {
+            task3Step = 2;
+            document.getElementById('task3-banner').textContent = "Ağ hattında kopukluk var! Bağlantı parçasını boşluğa yerleştir.";
+            setRobiMessage("Ağ kablosu ayrılmış! Bağlantı parçasını boşluğa yerleştirip hattı birleştirelim.");
+
+            const area = document.getElementById('task3-action-area');
+            area.innerHTML = `
+                <div class="bg-white rounded-3xl p-5 shadow-xl border-4 border-blue-500 flex flex-col md:flex-row items-center justify-between gap-6 pop-in">
+                    
+                    <!-- Büyütülmüş Kopuk Bağlantı Şeması -->
+                    <div class="flex-1 w-full">
+                        <div class="text-center font-black text-blue-950 text-base mb-2">BÜYÜTÜLMÜŞ AĞ BAĞLANTISI</div>
+                        <div class="relative h-24 bg-slate-100 rounded-2xl border-2 border-slate-300 flex items-center justify-between px-6">
+                            <!-- Sol Kablo ve Bekleyen Fotoğraf -->
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🏫</span>
+                                <div class="w-24 h-4 bg-blue-600 rounded-l-full"></div>
+                                <span id="task3-stuck-photo" class="bg-amber-300 border-2 border-amber-600 text-amber-950 font-black text-xs px-2 py-1 rounded-lg">
+                                    🦋 Foto
+                                </span>
+                            </div>
+
+                            <!-- Boşluk Hedefi -->
+                            <div id="cable-gap-slot"
+                                 ondragover="allowDrop(event)"
+                                 ondrop="handleTask3CableDrop(event)"
+                                 onclick="handleTask3CableSlotClick()"
+                                 class="w-28 h-14 rounded-xl border-4 border-dashed border-amber-500 bg-amber-100/80 flex items-center justify-center cursor-pointer soft-pulse hover:bg-amber-200/80">
+                                <span class="font-black text-amber-900 text-xs text-center">Boşluk<br>(Buraya)</span>
+                            </div>
+
+                            <!-- Sağ Kablo ve Veri Merkezi -->
+                            <div class="flex items-center gap-2">
+                                <div class="w-24 h-4 bg-blue-600 rounded-r-full"></div>
+                                <span class="text-2xl">🏢</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bağlantı Parçası Kartı -->
+                    <div class="shrink-0">
+                        <div id="cable-connector-piece"
+                             draggable="true"
+                             ondragstart="handleDragStart(event, 'connector')"
+                             onclick="selectPiece('connector', this)"
+                             class="bg-blue-600 hover:bg-blue-500 text-white border-b-4 border-blue-900 rounded-2xl px-6 py-4 shadow-lg flex flex-col items-center cursor-grab active:cursor-grabbing transition">
+                            <span class="text-2xl mb-1">🔌</span>
+                            <span class="font-black text-lg">Bağlantı Parçası</span>
+                        </div>
+                    </div>
+
+                </div>
+            `;
+        } else {
+            const wrongBtn = document.getElementById(`sys-btn-${sys}`);
+            if (wrongBtn) {
+                wrongBtn.classList.add('shake', 'border-amber-400');
+                setTimeout(() => wrongBtn.classList.remove('shake', 'border-amber-400'), 400);
+            }
+            setRobiMessage("Işıklar yanıyor mu? Hava okları hareket ediyor mu? Fotoğraf nerede durmuş?");
+        }
+    }
+
+    function handleTask3CableDrop(e) {
+        e.preventDefault();
+        if (selectedPiece === 'connector') {
+            completeTask3Cable();
+        }
+    }
+
+    function handleTask3CableSlotClick() {
+        if (selectedPiece === 'connector') {
+            completeTask3Cable();
+        } else if (task3Step === 2) {
+            setRobiMessage("Önce sağdaki Bağlantı Parçası’na dokunun, sonra boşluğa dokunun.");
+        }
+    }
+
+    function completeTask3Cable() {
+        if (task3Step !== 2) return;
+        task3Step = 3;
+        selectedPiece = null;
+
+        const slot = document.getElementById('cable-gap-slot');
+        const piece = document.getElementById('cable-connector-piece');
+        const stuckPhoto = document.getElementById('task3-stuck-photo');
+        const lineStatus = document.getElementById('task3-line-status');
+
+        if (piece) piece.classList.add('invisible');
+        if (slot) {
+            slot.className = "w-28 h-10 rounded-lg bg-emerald-500 border-2 border-emerald-700 flex items-center justify-center text-white font-black text-xs pop-in";
+            slot.innerHTML = "🔌 Bağlandı!";
+        }
+        if (stuckPhoto) {
+            stuckPhoto.className = "bg-emerald-600 text-white font-black text-xs px-2.5 py-1 rounded-lg packet-travel";
+            stuckPhoto.textContent = "🦋 Ulaştı!";
+        }
+        if (lineStatus) {
+            lineStatus.className = "bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-full text-sm";
+            lineStatus.textContent = "Merkeze Ulaştı!";
+        }
+
+        setRobiMessage("Harika! Ağ bağlantısı tamamlandı ve yeni fotoğraf merkeze ulaştı.", true);
+        showNextButton("Devam Et");
+    }
+
+    // ==========================================
+    // GÖREV 4: SICAKLIK YÜKSELİYOR
+    // ==========================================
+    function renderTask4(main) {
+        task4Step = 1;
+        setRobiMessage("Fotoğraflar gelirken sıcaklık yükseliyor! Ne yapmalıyız?");
+
+        main.innerHTML = `
+            <div class="w-full max-w-6xl flex flex-col items-center justify-center gap-4 px-4 h-full">
+                <!-- Görev Yönergesi -->
+                <div id="task4-banner" class="bg-white/95 px-6 py-2 rounded-2xl border-2 border-blue-200 font-extrabold text-blue-950 text-lg md:text-xl text-center shadow-sm">
+                    Görev 4: Sıcaklığın neden yükseldiğini bul ve sorunu çöz.
+                </div>
+
+                <!-- Üst Görsel Alan: Raf & Hava Yolu + Sıcaklık Göstergesi -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full items-center">
+                    
+                    <!-- Sol: Raf ve Hava Yolu Sahnesi -->
+                    <div class="md:col-span-7 bg-white rounded-3xl p-4 shadow-lg border-4 border-blue-300 flex items-center justify-between gap-3 relative">
+                        
+                        <!-- Fan & Raf SVG -->
+                        <div class="relative flex-1 h-36">
+                            <svg viewBox="0 0 300 140" class="w-full h-full">
+                                <!-- Fan -->
+                                <rect x="8" y="25" width="26" height="90" rx="6" fill="#1e3a8a"/>
+                                <circle cx="21" cy="48" r="7" fill="#60a5fa"/>
+                                <circle cx="21" cy="92" r="7" fill="#60a5fa"/>
+
+                                <!-- Raf -->
+                                <rect x="130" y="15" width="105" height="110" rx="10" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+                                <rect x="142" y="28" width="80" height="20" rx="4" fill="#334155"/>
+                                <rect x="142" y="60" width="80" height="20" rx="4" fill="#334155"/>
+                                <rect x="142" y="92" width="80" height="20" rx="4" fill="#334155"/>
+
+                                <!-- Engellenmiş Kısa Hava Okları -->
+                                <g id="task4-blocked-arrows">
+                                    <line x1="40" y1="48" x2="62" y2="48" stroke="#0284c7" stroke-width="5" class="flow-moving"/>
+                                    <polygon points="70,48 58,42 58,54" fill="#0284c7"/>
+                                    <line x1="40" y1="92" x2="62" y2="92" stroke="#0284c7" stroke-width="5" class="flow-moving"/>
+                                    <polygon points="70,92 58,86 58,98" fill="#0284c7"/>
+                                </g>
+
+                                <!-- Kutu Kaldırılınca Düzelen Hava Okları -->
+                                <g id="task4-clear-arrows" class="hidden">
+                                    <line x1="40" y1="48" x2="275" y2="48" stroke="#0284c7" stroke-width="6" class="flow-moving"/>
+                                    <polygon points="285,48 272,41 272,55" fill="#0284c7"/>
+                                    <line x1="40" y1="92" x2="275" y2="92" stroke="#0284c7" stroke-width="6" class="flow-moving"/>
+                                    <polygon points="285,92 272,85 272,99" fill="#0284c7"/>
+                                </g>
+                            </svg>
+
+                            <!-- Rafın Önündeki Kutu (Hava yolu kontrol edilince görünür) -->
+                            <div id="task4-box"
+                                 draggable="true"
+                                 ondragstart="handleDragStart(event, 'box')"
+                                 onclick="selectPiece('box', this)"
+                                 class="hidden absolute left-[24%] top-[18%] w-16 h-24 bg-amber-300 border-4 border-amber-700 rounded-xl shadow-md flex flex-col items-center justify-center cursor-grab active:cursor-grabbing pop-in">
+                                <span class="font-black text-amber-950 text-xs text-center leading-tight">Karton<br>Kutu</span>
+                            </div>
+                        </div>
+
+                        <!-- Boş Alan Hedefi (Kutu görününce aktif olur) -->
+                        <div id="task4-empty-zone"
+                             ondragover="allowDrop(event)"
+                             ondrop="handleTask4Drop(event)"
+                             onclick="handleTask4EmptyClick()"
+                             class="hidden w-28 h-36 rounded-2xl border-4 border-dashed border-blue-400 bg-blue-50/70 p-2 flex flex-col items-center justify-between text-center cursor-pointer transition hover:bg-blue-100">
+                            <span class="font-black text-blue-950 text-sm">Boş Alan</span>
+                            <div id="task4-empty-slot" class="w-full flex-1 my-1 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-xs font-bold text-blue-400 p-1">
+                                Kutuyu buraya taşı
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Sağ: Sıcaklık Göstergesi -->
+                    <button id="task4-temp-card" onclick="handleTask4GaugeClick()" class="md:col-span-5 bg-white rounded-3xl p-4 shadow-lg border-4 border-red-300 flex flex-col items-center transition">
+                        <div class="font-black text-blue-950 text-base mb-1">SICAKLIK GÖSTERGESİ</div>
+                        <svg viewBox="0 0 220 120" class="w-full h-28">
+                            <line x1="35" y1="15" x2="35" y2="98" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="35" y1="98" x2="200" y2="98" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+                            <text x="14" y="58" font-size="11" font-weight="900" fill="#1e3a8a" transform="rotate(-90 14,58)" text-anchor="middle">Sıcaklık</text>
+                            <text x="118" y="115" font-size="11" font-weight="900" fill="#1e3a8a" text-anchor="middle">Zaman</text>
+                            
+                            <!-- Yükselen Sıcaklık Çizgisi -->
+                            <path id="task4-line-rising" d="M 48 85 L 95 68 L 140 46 L 185 24" fill="none" stroke="#ef4444" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                            
+                            <!-- Kutu Kaldırılınca Düşen Sıcaklık Çizgisi -->
+                            <path id="task4-line-falling" class="hidden" d="M 48 30 L 95 45 L 145 68 L 190 86" fill="none" stroke="#059669" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+
+                </div>
+
+                <!-- Alt: Üç Eylem Seçeneği -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                    <button id="t4-act-air" onclick="selectTask4Action('air')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-500 rounded-2xl p-4 shadow-md flex items-center justify-center gap-3 transition cursor-pointer">
+                        <span class="text-3xl">🌬️</span>
+                        <span class="font-black text-xl text-blue-950">Hava yolunu kontrol et</span>
+                    </button>
+
+                    <button id="t4-act-photo" onclick="selectTask4Action('photo')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-300 rounded-2xl p-4 shadow-md flex items-center justify-center gap-3 transition cursor-pointer">
+                        <span class="text-3xl">📸</span>
+                        <span class="font-black text-xl text-blue-950">Yeni fotoğraf gönder</span>
+                    </button>
+
+                    <button id="t4-act-cover" onclick="selectTask4Action('cover')" class="bg-white hover:bg-blue-50 active:scale-95 border-4 border-blue-300 rounded-2xl p-4 shadow-md flex items-center justify-center gap-3 transition cursor-pointer">
+                        <span class="text-3xl">📘</span>
+                        <span class="font-black text-xl text-blue-950">Albümün kapağını değiştir</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function selectTask4Action(act) {
+        if (task4Step !== 1) return;
+
+        if (act === 'air') {
+            task4Step = 2;
+            const airBtn = document.getElementById('t4-act-air');
+            const box = document.getElementById('task4-box');
+            const emptyZone = document.getElementById('task4-empty-zone');
+
+            airBtn.className = "bg-emerald-50 border-4 border-emerald-500 rounded-2xl p-4 shadow-md flex items-center justify-center gap-3";
+            if (box) {
+                box.classList.remove('hidden');
+                selectPiece('box', box);
+            }
+            if (emptyZone) {
+                emptyZone.classList.remove('hidden');
+                emptyZone.classList.add('pop-in');
+            }
+
+            document.getElementById('task4-banner').textContent = "Rafın önündeki kutuyu Boş Alan’a taşı!";
+            setRobiMessage("Bakın, rafın önünde bir kutu hava yolunu kapatmış! Kutuyu Boş Alan’a taşıyalım.");
+        } else {
+            const wrongBtn = document.getElementById(act === 'photo' ? 't4-act-photo' : 't4-act-cover');
+            if (wrongBtn) {
+                wrongBtn.classList.add('shake', 'border-amber-400');
+                setTimeout(() => wrongBtn.classList.remove('shake', 'border-amber-400'), 400);
+            }
+            setRobiMessage("Sıcaklık yükseliyorsa ısının dışarı çıkıp çıkmadığını kontrol etmeliyiz.");
+        }
+    }
+
+    function handleTask4Drop(e) {
+        e.preventDefault();
+        if (task4Step === 2 && selectedPiece === 'box') {
+            completeTask4BoxMove();
+        }
+    }
+
+    function handleTask4EmptyClick() {
+        if (task4Step === 2 && selectedPiece === 'box') {
+            completeTask4BoxMove();
+        }
+    }
+
+    function completeTask4BoxMove() {
+        task4Step = 3;
+        selectedPiece = null;
+
+        const box = document.getElementById('task4-box');
+        const emptyZone = document.getElementById('task4-empty-zone');
+        const emptySlot = document.getElementById('task4-empty-slot');
+        const blockedArrows = document.getElementById('task4-blocked-arrows');
+        const clearArrows = document.getElementById('task4-clear-arrows');
+        const tempCard = document.getElementById('task4-temp-card');
+        const lineRising = document.getElementById('task4-line-rising');
+        const lineFalling = document.getElementById('task4-line-falling');
+
+        if (box) box.classList.add('hidden');
+        if (blockedArrows) blockedArrows.classList.add('hidden');
+        if (clearArrows) clearArrows.classList.remove('hidden');
+
+        emptyZone.classList.remove('border-dashed', 'border-blue-400');
+        emptyZone.classList.add('border-solid', 'border-emerald-500', 'bg-emerald-50/50');
+        emptySlot.innerHTML = `<span class="font-black text-amber-900 bg-amber-300 border-2 border-amber-700 px-2 py-2 rounded-lg text-xs">Karton Kutu</span>`;
+
+        // Sıcaklık çizgisi düşsün
+        if (lineRising) lineRising.classList.add('hidden');
+        if (lineFalling) {
+            lineFalling.classList.remove('hidden');
+            lineFalling.classList.add('pop-in');
+        }
+        tempCard.className = "md:col-span-5 bg-emerald-50/60 rounded-3xl p-4 shadow-lg border-4 border-emerald-500 flex flex-col items-center transition cursor-pointer soft-pulse";
+
+        document.getElementById('task4-banner').textContent = "Sınıfça tartışalım: Çözümün işe yaradığını nasıl anladık?";
+        setRobiMessage("Kutuyu kaldırdık. Çözümün işe yaradığını nasıl anladık?", true);
+        showNextButton("Devam Et");
+    }
+
+    function handleTask4GaugeClick() {
+        if (task4Step === 3) {
+            const tempCard = document.getElementById('task4-temp-card');
+            tempCard.classList.remove('soft-pulse');
+            tempCard.classList.add('ring-4', 'ring-emerald-400');
+            setRobiMessage("Evet! Sıcaklık göstergesindeki çizginin düştüğüne bakarak anladık.", true);
+        }
+    }
+
+    // ==========================================
+    // FİNAL EKRANI
+    // ==========================================
+    function renderFinalScreen(main) {
+        setRobiMessage("Fotoğrafların gelmesi ve bilgisayarların çalışması için hangi üç sistemi kurduk?", true);
+
+        main.innerHTML = `
+            <div class="w-full max-w-5xl flex flex-col md:flex-row items-center justify-center gap-8 px-4 pop-in">
+                
+                <!-- Açılan Doğa Albümü ve Robi'nin Kelebek Fotoğrafı -->
+                <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-emerald-500 w-72 sm:w-80 md:w-96">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-blue-100 text-blue-950 font-black px-3 py-1 rounded-lg text-sm">DOĞA ALBÜMÜ</span>
+                        <span class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-lg text-sm">4 Okul Bağlı</span>
+                    </div>
+                    <div class="h-44 sm:h-48 w-full mb-3">
+                        ${getButterflyPhotoSVG()}
+                    </div>
+                    <div class="bg-emerald-600 text-white rounded-2xl py-2.5 px-4 text-center font-black text-2xl shadow">
+                        🦋 Kelebek
+                    </div>
+                </div>
+
+                <!-- Sağ: Başarı Başlığı ve Yeniden Oyna (Cevap ekranda yazmaz) -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left max-w-lg">
+                    <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 border-2 border-emerald-400 px-4 py-1.5 rounded-full font-black text-lg mb-3">
+                        <span>🎉</span>
+                        <span>Açılış Tamamlandı!</span>
+                    </div>
+
+                    <h2 class="text-4xl sm:text-5xl md:text-6xl font-black text-blue-950 mb-6 leading-tight">
+                        Veri merkezi hazır!
+                    </h2>
+
+                    <!-- Yeniden Oyna Düğmesi -->
+                    <button onclick="restartGame()" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-black text-xl md:text-2xl px-9 py-4 rounded-2xl shadow-lg border-b-4 border-blue-800 transition cursor-pointer flex items-center gap-3">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        <span>Yeniden Oyna</span>
+                    </button>
+                </div>
+
+            </div>
+        `;
+    }
+
+    // Oyunu Başlat
+    window.onload = function() {
+        renderScreen();
+    };
+</script>
+</body>
+</html>
